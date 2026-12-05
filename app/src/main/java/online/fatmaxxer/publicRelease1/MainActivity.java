@@ -253,16 +253,20 @@ public class MainActivity extends AppCompatActivity {
 
 
         //https://stackoverflow.com/questions/47531742/startforeground-fail-after-upgrade-to-android-8-1
-        @RequiresApi(api = Build.VERSION_CODES.O)
         @Override
         public void onCreate() {
             //Log.d(TAG, "FatMaxxer service onCreate");
             super.onCreate();
-            createNotificationChannel();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                createNotificationChannel();
                 startMyOwnForeground();
-            else
-                startForeground(1, new Notification());
+            } else {
+                Notification notification = new NotificationCompat.Builder(this)
+                        .setSmallIcon(R.mipmap.ic_launcher_foreground)
+                        .setContentTitle(getString(R.string.app_name))
+                        .build();
+                startForeground(2, notification);
+            }
         }
 
         private void startMyOwnForeground() {
@@ -1797,7 +1801,6 @@ public class MainActivity extends AppCompatActivity {
         finish();
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -1819,12 +1822,6 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG,"MainActivity checking invocation context: intent, action, type: "+intent+" "+action+" "+type);
 
         uiNotificationManager = NotificationManagerCompat.from(this);
-        Intent i = new Intent(MainActivity.this, LocalService.class);
-        i.setAction("START");
-        Log.d(TAG, "intent to start local service " + i);
-        ComponentName serviceComponentName = MainActivity.this.startService(i);
-        Log.d(TAG, "start result " + serviceComponentName);
-
         ActionBar actionBar = getSupportActionBar();
         actionBar.setDisplayShowHomeEnabled(true);
         actionBar.setIcon(R.mipmap.ic_launcher_foreground);
@@ -1834,8 +1831,9 @@ public class MainActivity extends AppCompatActivity {
 
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
-        doBindService();
-        createUINotificationChannel();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            createUINotificationChannel();
+        }
 
         // Notice PolarBleApi.ALL_FEATURES are enabled
         //api = PolarBleApiDefaultImpl.defaultImplementation(this, PolarBleApi.ALL_FEATURES);
@@ -2113,12 +2111,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && savedInstanceState == null) {
-            //this.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, "android.permission.BLUETOOTH_ADVERTISE"}, 1);
-            this.requestPermissions(new String[]{Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT}, 1);
-            //requestPermissions(new Object[](Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT), PERMISSION_REQUEST_CODE);
-        }
-
         expireLogFiles();
 
         scrollView.post(new Runnable() {
@@ -2127,11 +2119,57 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // auto-start
-        if (!sharedPreferences.getBoolean(ENABLE_REPLAY,false)) {
+        requestBluetoothPermissionsAndStart();
+    }
+
+    private boolean bluetoothFeaturesStarted;
+
+    private void requestBluetoothPermissionsAndStart() {
+        List<String> requiredPermissions = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            requiredPermissions.add(Manifest.permission.BLUETOOTH_SCAN);
+            requiredPermissions.add(Manifest.permission.BLUETOOTH_CONNECT);
+            if (sharedPreferences.getBoolean(ENABLE_SENSOR_EMULATION, false)) {
+                requiredPermissions.add(Manifest.permission.BLUETOOTH_ADVERTISE);
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            requiredPermissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+
+        List<String> missingPermissions = new ArrayList<>();
+        for (String permission : requiredPermissions) {
+            if (ContextCompat.checkSelfPermission(this, permission)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                missingPermissions.add(permission);
+            }
+        }
+
+        if (!missingPermissions.isEmpty()) {
+            requestPermissions(missingPermissions.toArray(new String[0]), 1);
+            return;
+        }
+
+        startBluetoothFeatures();
+    }
+
+    private void startBluetoothFeatures() {
+        if (bluetoothFeaturesStarted) {
+            return;
+        }
+        bluetoothFeaturesStarted = true;
+
+        Intent serviceIntent = new Intent(this, LocalService.class);
+        serviceIntent.setAction("START");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
+        }
+        doBindService();
+
+        if (!sharedPreferences.getBoolean(ENABLE_REPLAY, false)) {
             startAnalysis();
         }
-        // start BLE sensor emulator service
         if (sharedPreferences.getBoolean(ENABLE_SENSOR_EMULATION, false)) {
             startBLESensorEmulatorService();
         }
@@ -2960,9 +2998,18 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
             text_view.setText("Permission update: "+requestCode);
             if (requestCode == 1) {
-                Log.d(TAG, "bt ready");
+                boolean granted = grantResults.length > 0;
+                for (int grantResult : grantResults) {
+                    granted &= grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                }
+                if (granted) {
+                    startBluetoothFeatures();
+                } else {
+                    text_view.setText("Bluetooth permissions are required to use FatMaxxer");
+                }
             }
     }
 

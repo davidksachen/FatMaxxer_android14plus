@@ -125,7 +125,7 @@ public class BLEEmulator extends Service {
                     this,
                     0,
                     new Intent(this.getApplicationContext(),MainActivity.class),
-                    PendingIntent.FLAG_UPDATE_CURRENT);
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             // build a notification
             Notification notification =

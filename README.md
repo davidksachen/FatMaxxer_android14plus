@@ -1,3 +1,39 @@
+Updated by Claude to be runable on more modern Android Versions 
+
+Tested successful with Android 14 with a Samsung X Cover 5 with an Polar H10.
+
+You can directly download the fatmaxxer.apk or build on your own.
+
+
+
+## Changes compared to the original [FatMaxxer](https://github.com/IanPeake/FatMaxxer)  ##
+
+Build and Android version:
+compileSdkVersion and targetSdkVersion go from 33 to 34 (Android 14). minSdkVersion stays at 24.
+Gradle wrapper goes from 8.2 to 9.7.1.
+EJML now comes from Maven (org.ejml:ejml-simple:0.40) instead of a local libs/ folder.
+The unused ANT+ library (android_antlib_4-14-0.jar) is removed.
+Manifest (AndroidManifest.xml)
+
+Adds the BLUETOOTH_ADVERTISE permission, used by the sensor emulator.
+Adds the FOREGROUND_SERVICE_CONNECTED_DEVICE permission, which Android 14 requires.
+Both services (LocalService and BLEEmulator) now have exported="false" and foregroundServiceType="connectedDevice".
+Code
+
+BLEEmulator.java: the notification's PendingIntent now has FLAG_IMMUTABLE. Without it the app crashes on Android 12 and newer.
+MainActivity.java:
+New permission flow: the app now checks which permissions are missing and asks only for those. On Android 12+ that's SCAN and CONNECT, plus ADVERTISE if emulation is on. Android 6–11 gets the location permission.
+The service, Bluetooth and analysis now start only after the permissions are granted (new startBluetoothFeatures()). Before, they started straight away, which crashed on Android 14.
+It now uses startForegroundService() on Android 8 and newer.
+If permissions are denied, the app shows "Bluetooth permissions are required…".
+Older Android: the notification channel is created only on Android 8+. Older versions get a proper notification instead of an empty new Notification(). Two @RequiresApi(O) annotations that didn't make sense are removed.
+Other
+
+"Android compatibility" (SDK 34, Android 14+, grant Bluetooth permissions on first launch).
+app-debug.apk is renamed to fatmaxxer.apk.
+
+
+
 # <img src="https://raw.githubusercontent.com/IanPeake/FatMaxxer/main/Fatmaxxer_Icon_v0.2.png" height="36"/> FatMaxxer
 
 FatMaxxer for Android may help you exercise at the best intensity for fat burning,
@@ -20,8 +56,9 @@ See Bruce Rogers' FAQ (http://www.muscleoxygentraining.com/2021/01/dfa-a1-and-ex
 In action:
 <img src="http://img.youtube.com/vi/Br2O0e7XoJ8/0.jpg">
 
-## Update Aug 19 ##
-New builds are now available targeting Android 13 (SDK version 33). See APK on github and in closed testing. Feedback welcome.
+## Android compatibility ##
+The project builds with target SDK 34 and is intended to run on Android 14 and newer.
+On first launch, grant the requested Bluetooth permissions so the app can scan for and connect to a Polar sensor.
 
 ## Overview ##
 FatMaxxer is an Android app which uses the Polar H10 to advise Detrended Fluctuation Analysis alpha1 (DFA, ⍺1) in real time.
