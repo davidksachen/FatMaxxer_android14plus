@@ -1,36 +1,39 @@
-Updated by Claude to be runable on more modern Android Versions 
+Updated by Claude to have runable Version of Fatmaxxer for modern Android Versions 
 
-Tested successful with Android 14 with a Samsung X Cover 5 with an Polar H10.
+Tested successful with Android 14 with a Samsung X Cover 5 with a Polar H10.
 
-You can directly download the fatmaxxer.apk or build on your own.
+You can directly download the fatmaxxer.apk or build on your own. 
+
+I didnt code anything, all credits to IanPeake
+
+Use on own risk, I didnt code anything.
 
 
 
 ## Changes compared to the original [FatMaxxer](https://github.com/IanPeake/FatMaxxer)  ##
 
 Build and Android version:
-compileSdkVersion and targetSdkVersion go from 33 to 34 (Android 14). minSdkVersion stays at 24.
-Gradle wrapper goes from 8.2 to 9.7.1.
-EJML now comes from Maven (org.ejml:ejml-simple:0.40) instead of a local libs/ folder.
-The unused ANT+ library (android_antlib_4-14-0.jar) is removed.
-Manifest (AndroidManifest.xml)
+- compileSdkVersion and targetSdkVersion go from 33 to 34 (Android 14). minSdkVersion stays at 24.
+- Gradle wrapper goes from 8.2 to 9.7.1.
+- EJML now comes from Maven (org.ejml:ejml-simple:0.40) instead of a local libs/ folder.
+- The unused ANT+ library (android_antlib_4-14-0.jar) is removed.
+- Manifest (AndroidManifest.xml)
 
-Adds the BLUETOOTH_ADVERTISE permission, used by the sensor emulator.
-Adds the FOREGROUND_SERVICE_CONNECTED_DEVICE permission, which Android 14 requires.
-Both services (LocalService and BLEEmulator) now have exported="false" and foregroundServiceType="connectedDevice".
+- Adds the BLUETOOTH_ADVERTISE permission, used by the sensor emulator.
+- Adds the FOREGROUND_SERVICE_CONNECTED_DEVICE permission, which Android 14 requires.
+- Both services (LocalService and BLEEmulator) now have exported="false" and - foregroundServiceType="connectedDevice".
 Code
 
-BLEEmulator.java: the notification's PendingIntent now has FLAG_IMMUTABLE. Without it the app crashes on Android 12 and newer.
+- BLEEmulator.java: the notification's PendingIntent now has FLAG_IMMUTABLE. Without it the app crashes on Android 12 and newer.
 MainActivity.java:
-New permission flow: the app now checks which permissions are missing and asks only for those. On Android 12+ that's SCAN and CONNECT, plus ADVERTISE if emulation is on. Android 6–11 gets the location permission.
+- New permission flow: the app now checks which permissions are missing and asks only for those. On Android 12+ that's SCAN and CONNECT, plus ADVERTISE if emulation is on. Android 6–11 gets the location permission.
 The service, Bluetooth and analysis now start only after the permissions are granted (new startBluetoothFeatures()). Before, they started straight away, which crashed on Android 14.
-It now uses startForegroundService() on Android 8 and newer.
-If permissions are denied, the app shows "Bluetooth permissions are required…".
+- It now uses startForegroundService() on Android 8 and newer.
+- If permissions are denied, the app shows "Bluetooth permissions are required…".
 Older Android: the notification channel is created only on Android 8+. Older versions get a proper notification instead of an empty new Notification(). Two @RequiresApi(O) annotations that didn't make sense are removed.
 Other
 
-"Android compatibility" (SDK 34, Android 14+, grant Bluetooth permissions on first launch).
-app-debug.apk is renamed to fatmaxxer.apk.
+- "Android compatibility" (SDK 34, Android 14+, grant Bluetooth permissions on first launch).
 
 
 
